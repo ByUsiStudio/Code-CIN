@@ -127,8 +127,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     # AOT: 编译成独立静态可执行文件
     p.add_argument('--native', action='store_true',
-                   help='直接用 AST→C 原生后端编译为设备本机可执行文件并运行 '
-                        '(不经过 UCPU 指令集); 超出语言子集会明确报错')
+                   help='用 Go 编译器 cincc 把当前 .cin 直接编译为原生可执行文件并运行 '
+                        '(不经 C、不经字节码); 目标由 --build-target 决定, '
+                        '未指定时 Windows 出 PE32+, 其余平台出 Linux ELF')
     p.add_argument('--native-out', metavar='OUT', default=None,
                    help='同 --native, 但只构建不运行, 产物写到 OUT')
     p.add_argument('--build-exe', nargs='?', const='', default=None,
@@ -137,9 +138,10 @@ def build_parser() -> argparse.ArgumentParser:
                         '(不依赖 Python/动态库) 后退出; '
                         '省略路径时输出到 <程序名>[.exe]')
     p.add_argument('--build-target', default=None, metavar='OS/ARCH',
-                   help='AOT 交叉编译目标 (默认当前平台): '
-                        'windows/amd64, linux/amd64, linux/arm64, '
-                        'darwin/amd64, darwin/arm64')
+                   help='目标平台 (默认当前平台)。AOT 支持 windows/amd64, '
+                        'windows/arm64, linux/amd64, linux/arm64, darwin/amd64, '
+                        'darwin/arm64; --native 支持 linux/amd64, linux/arm64, '
+                        'windows/amd64, darwin/arm64')
     p.add_argument('--build-keep-temp', action='store_true',
                    help='AOT 构建时保留临时目录 (排查 go build 失败)')
     p.add_argument('--build-static', action='store_true', dest='build_static',

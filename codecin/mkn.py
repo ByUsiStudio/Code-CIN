@@ -841,11 +841,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('--bounds-check', action='store_true', dest='bounds_check')
     p.add_argument('--no-deps', action='store_true', dest='no_deps')
     p.add_argument('--native', action='store_true',
-                   help='直接用 AST→C 原生后端编译为设备本机可执行文件 '
-                        '(不经过 UCPU 指令集; 超出语言子集会报错)')
+                   help='用 Go 编译器 cincc 直接产出机器码可执行文件 '
+                        '(不经 C、不经字节码; 目标由 --build-target 决定, '
+                        '超出语言子集会报错)')
     p.add_argument('--build-target', default=None, metavar='OS/ARCH',
-                   help='--native 的目标平台: windows/amd64, linux/amd64 '
-                        '(默认 Windows 出 PE, 其余出 ELF)')
+                   help='--native 的目标平台: linux/amd64, linux/arm64, '
+                        'windows/amd64, darwin/arm64 '
+                        '(默认 Windows 出 PE32+, 其余出 Linux ELF)')
     p.add_argument('--clean', action='store_true')
     p.add_argument('--package', action='store_true', help='编译后同时打包')
     p.set_defaults(func=cmd_build)
