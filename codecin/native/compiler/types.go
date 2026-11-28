@@ -181,7 +181,7 @@ type compiler struct {
 	structs   map[string]*StructDef
 	functions map[string]*FuncDef
 	globals   []*GlobalVar
-	enums     map[string]int64 // 枚举成员 -> 编译期整数常量 (来自 parser)
+	enums     map[string]int64    // 枚举成员 -> 编译期整数常量 (来自 parser)
 	consts    map[string]constDef // const 命名常量 -> 类型 + 值 (来自 parser)
 
 	// 代码生成状态

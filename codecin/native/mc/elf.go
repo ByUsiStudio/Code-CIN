@@ -43,29 +43,29 @@ func WrapELF(p *ir.Program, code []byte) []byte {
 	// e_ident
 	copy(img[0:16], []byte{0x7F, 'E', 'L', 'F', 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0})
 	le := binary.LittleEndian
-	le.PutUint16(img[16:], 2)                 // ET_EXEC
-	le.PutUint16(img[18:], 62)                // EM_X86_64
-	le.PutUint32(img[20:], 1)                 // EV_CURRENT
+	le.PutUint16(img[16:], 2)                         // ET_EXEC
+	le.PutUint16(img[18:], 62)                        // EM_X86_64
+	le.PutUint32(img[20:], 1)                         // EV_CURRENT
 	le.PutUint64(img[24:], uint64(baseAddr+entryOff)) // e_entry
-	le.PutUint64(img[32:], ehdrSize)          // e_phoff
-	le.PutUint64(img[40:], 0)                 // e_shoff
-	le.PutUint32(img[48:], 0)                 // e_flags
-	le.PutUint16(img[52:], ehdrSize)          // e_ehsize
-	le.PutUint16(img[54:], phdrSize)          // e_phentsize
-	le.PutUint16(img[56:], 1)                 // e_phnum
-	le.PutUint16(img[58:], 0)                 // e_shentsize
-	le.PutUint16(img[60:], 0)                 // e_shnum
-	le.PutUint16(img[62:], 0)                 // e_shstrndx
+	le.PutUint64(img[32:], ehdrSize)                  // e_phoff
+	le.PutUint64(img[40:], 0)                         // e_shoff
+	le.PutUint32(img[48:], 0)                         // e_flags
+	le.PutUint16(img[52:], ehdrSize)                  // e_ehsize
+	le.PutUint16(img[54:], phdrSize)                  // e_phentsize
+	le.PutUint16(img[56:], 1)                         // e_phnum
+	le.PutUint16(img[58:], 0)                         // e_shentsize
+	le.PutUint16(img[60:], 0)                         // e_shnum
+	le.PutUint16(img[62:], 0)                         // e_shstrndx
 
 	ph := ehdrSize
-	le.PutUint32(img[ph:], 1)                 // PT_LOAD
-	le.PutUint32(img[ph+4:], 7)               // PF_R|PF_W|PF_X
-	le.PutUint64(img[ph+8:], 0)               // p_offset
+	le.PutUint32(img[ph:], 1)                   // PT_LOAD
+	le.PutUint32(img[ph+4:], 7)                 // PF_R|PF_W|PF_X
+	le.PutUint64(img[ph+8:], 0)                 // p_offset
 	le.PutUint64(img[ph+16:], uint64(baseAddr)) // p_vaddr
 	le.PutUint64(img[ph+24:], uint64(baseAddr)) // p_paddr
 	le.PutUint64(img[ph+32:], uint64(len(img))) // p_filesz
 	le.PutUint64(img[ph+40:], uint64(len(img))) // p_memsz
-	le.PutUint64(img[ph+48:], 0x1000)         // p_align
+	le.PutUint64(img[ph+48:], 0x1000)           // p_align
 	return img
 }
 

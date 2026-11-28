@@ -148,9 +148,9 @@ func (a *a8) emitSinCosTan(id int64) {
 
 // emitPow: SYS 1。R0 = x, R1 = y, 结果写回 R0。
 func (a *a8) emitPow() {
-	a.ldrD(0, a64Regs, 0)    // x
-	a.ldrD(10, a64Regs, 8)   // y (D10 全程保留)
-	a.fmovD(1, 10)           // D1 = y
+	a.ldrD(0, a64Regs, 0)  // x
+	a.ldrD(10, a64Regs, 8) // y (D10 全程保留)
+	a.fmovD(1, 10)         // D1 = y
 
 	// y 是整数吗? frinta(y) == y 即可
 	a.frinta(2, 1)
@@ -169,7 +169,7 @@ func (a *a8) emitPow() {
 
 	// ---- 整数指数: 平方乘 ----
 	a.fconst(3, 1.0) // 结果
-	a.fmovD(4, 0) // 底数
+	a.fmovD(4, 0)    // 底数
 	iloop := len(a.code)
 	a.cbzAt(14, 0)
 	iend := len(a.code) - 4
@@ -259,10 +259,10 @@ func (a *a8) emitPow() {
 	a.fconst(6, 1.0)
 	a.fmul(5, 5, 4)
 	a.fadd(5, 5, 6)
-	a.fmul(2, 2, 5)      // t * acc
-	a.fconst(6, 2.0)     //
-	a.fmul(2, 2, 6)      // ln(m)
-	a.scvtf(7, 13)       // (double)e
+	a.fmul(2, 2, 5)                 // t * acc
+	a.fconst(6, 2.0)                //
+	a.fmul(2, 2, 6)                 // ln(m)
+	a.scvtf(7, 13)                  // (double)e
 	a.fconst(6, 1.4426950408889634) // 1/ln2
 	a.fmul(2, 2, 6)
 	a.fadd(2, 2, 7) // D2 = log2(x)
@@ -274,7 +274,7 @@ func (a *a8) emitPow() {
 	a.frinta(3, 2)
 	a.fsub(4, 2, 3)
 	a.fconst(5, 0.6931471805599453)
-	a.fmul(4, 4, 5) // u = f*ln2, |u| <= 0.347
+	a.fmul(4, 4, 5)            // u = f*ln2, |u| <= 0.347
 	a.fconst(5, 1.0/479001600) // 1/12!
 	a.fconst(6, 1.0/39916800)
 	a.fmul(5, 5, 4)

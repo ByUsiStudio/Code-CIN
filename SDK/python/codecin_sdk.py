@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 __all__ = ['SdkError', 'RunResult', 'CodeCin']
 
@@ -46,7 +46,7 @@ class RunResult:
 
     status: int
     output: str
-    error: Optional[str]
+    error: str | None
     steps: int
     exit_code: int
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
@@ -128,7 +128,7 @@ class CodeCin:
                    *,
                    filename: str = '<sdk>',
                    input_data: bytes = b'',
-                   args: Optional[Sequence[str]] = None,
+                   args: Sequence[str] | None = None,
                    max_steps: int = 0,
                    seed: int = 0,
                    sandbox: bool = False) -> RunResult:
@@ -172,7 +172,7 @@ class CodeCin:
                      *,
                      entry: int = 0,
                      input_data: bytes = b'',
-                     args: Optional[Sequence[str]] = None,
+                     args: Sequence[str] | None = None,
                      max_steps: int = 0,
                      seed: int = 0,
                      sandbox: bool = False) -> RunResult:

@@ -62,6 +62,8 @@ func (e *Encoder) winSyscall(nr int64) (handled bool, err error) {
 		return true, e.winCwd()
 	case 84:
 		return true, e.winFileCopy()
+	case 83:
+		return true, e.winPathAbs()
 	case 85:
 		return true, e.winFileMove()
 	case 86:
@@ -441,6 +443,61 @@ func (e *Encoder) winFileCopy() error {
 		return err
 	}
 	e.winOkResult()
+	return nil
+}
+
+// winPathAbs: SYS 83 PATHABS(path=R0) -> R0 = 绝对路径 (VM 堆字符串)。
+//
+// 语义与引擎的 `filepath.Abs` / Linux 侧 `linPathAbs` 对齐: 成功返回堆里的
+// NUL 结尾字符串指针; 失败返回**空串**的指针 (引擎 pathAbs 出错时返回
+// vm.empty(), 不是 -1 —— 调用方一律按 C 字符串使用返回值)。
+//
+// 与 Linux 版的做法不同: Windows 直接用 GetFullPathNameA, 一次调用同时完成
+// 「相对 → 绝对」和「/ 与 \ 规整」, 不必手工拼 cwd + "/" + path, 也不会在
+// `C:\a\..\b` 这类路径上留下未规整的片段。
+func (e *Encoder) winPathAbs() error {
+	const size = 4096
+
+	// R7 = path。R0 马上要被 emitMalloc 复用成「大小 / 缓冲区地址」, 路径必须
+	// 先挪到别的虚拟寄存器, 否则传给 GetFullPathNameA 的 lpFileName 就变成了
+	// 缓冲区地址 (调用失败, 静默返回空串)。
+	e.loadReg(0)
+	e.storeReg(7)
+
+	// R8 = 结果缓冲区 (VM 堆, 4096 字节; 长于 MAX_PATH 的路径也够)
+	e.raw(0x48, 0xC7, 0xC0)
+	e.imm32(size) // mov rax, size
+	e.storeReg(0)
+	e.emitMalloc()
+	e.loadReg(0)
+	e.storeReg(8)
+
+	// GetFullPathNameA(path, size, buf, NULL)
+	e.vmAddr(7, 0)
+	e.raw(0x48, 0x89, 0xC1) // mov rcx, path
+	e.raw(0xBA)
+	e.imm32(size) // mov edx, size
+	e.vmAddr(8, 0)
+	e.raw(0x49, 0x89, 0xC0) // mov r8, buf
+	e.raw(0x45, 0x31, 0xC9) // xor r9d, r9d (lpFilePart = NULL)
+	if err := e.callIAT("GetFullPathNameA"); err != nil {
+		return err
+	}
+
+	e.raw(0x85, 0xC0) // test eax, eax
+	e.raw(0x0F, 0x85) // jne 成功
+	jOk := e.imm32Pos()
+	// 失败: 首字节写成 NUL, 返回空串
+	e.vmAddr(8, 0)
+	e.raw(0xC6, 0x00, 0x00) // mov byte [rax], 0
+	e.loadReg(8)
+	e.storeReg(0)
+	e.raw(0xE9) // jmp 结束
+	jDone := e.imm32Pos()
+	e.patchRel(jOk, len(e.code))
+	e.loadReg(8)
+	e.storeReg(0)
+	e.patchRel(jDone, len(e.code))
 	return nil
 }
 

@@ -37,12 +37,12 @@ func WrapAArch64ELF(p *ir.Program, code []byte) ([]byte, error) {
 
 	le := binary.LittleEndian
 	copy(img[0:16], []byte{0x7F, 'E', 'L', 'F', 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0})
-	le.PutUint16(img[16:], 2)                          // ET_EXEC
-	le.PutUint16(img[18:], 183)                        // EM_AARCH64
-	le.PutUint32(img[20:], 1)                          // EV_CURRENT
+	le.PutUint16(img[16:], 2)                            // ET_EXEC
+	le.PutUint16(img[18:], 183)                          // EM_AARCH64
+	le.PutUint32(img[20:], 1)                            // EV_CURRENT
 	le.PutUint64(img[24:], uint64(baseAddr+a64EntryOff)) // e_entry
-	le.PutUint64(img[32:], ehdrSize)                   // e_phoff
-	le.PutUint32(img[48:], 0)                          // e_flags
+	le.PutUint64(img[32:], ehdrSize)                     // e_phoff
+	le.PutUint32(img[48:], 0)                            // e_flags
 	le.PutUint16(img[52:], ehdrSize)
 	le.PutUint16(img[54:], phdrSize)
 	le.PutUint16(img[56:], 1) // e_phnum

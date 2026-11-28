@@ -136,14 +136,45 @@ def test_pe_sections_have_no_rva_gap(workdir):
 
 
 @needs_cincc
-@pytest.mark.parametrize('fname', ['io.cin', 'net.cin'])
+@pytest.mark.parametrize('fname', ['net.cin', 'gui.cin'])
 def test_pe_reports_unimplemented_syscall(workdir, fname):
-    """尚未实现的宿主能力必须显式报错, 不能生成跑到一半才崩的 exe。"""
+    """尚未实现的宿主能力必须显式报错, 不能生成跑到一半才崩的 exe。
+
+    `io.cin` 曾在这个清单里: 它卡 `SYS 83 path_abs`。该功能号已用
+    `GetFullPathNameA` 补上 (`winPathAbs`), 于是 io.cin 现在能编过 —— 见
+    `test_pe_path_abs_matches_engine`。
+    """
     proc, out = _build(workdir, f'import "{fname}"\n'
                                 'function main() -> int { return 0 }\n')
     assert proc.returncode != 0
     assert 'Windows 后端暂未实现' in proc.stderr
     assert not os.path.isfile(out), '失败时不应留下半成品'
+
+
+@needs_cincc
+@needs_windows
+def test_pe_path_abs_matches_engine(workdir, capsys):
+    """SYS 83 PATHABS 在 PE 上与引擎逐字一致 (含 `..` 规整)。
+
+    机器码侧用 `GetFullPathNameA` 一次调用完成「相对 → 绝对 + 规整」;
+    引擎用 `filepath.Abs`。两条实现的输出必须完全相同, 否则同一份源码在
+    `--native` 与默认路径下会得到不同的路径字符串。
+    """
+    source = ('function main() -> int {\n'
+              '    println(path_abs("."))\n'
+              '    println(path_abs("sub/../x.txt"))\n'
+              '    println(path_abs(".."))\n'
+              '    return 0\n}\n')
+    proc, out = _build(workdir, source)
+    assert proc.returncode == 0, proc.stderr
+    code, got = _run(out)
+    assert code == 0
+
+    from tests.helpers import run_cin_source
+    run_cin_source(source)                       # 引擎路径, 直接打印到 stdout
+    expected = capsys.readouterr().out
+    assert got.replace('\r\n', '\n') == expected.replace('\r\n', '\n'), (
+        f'PE 的 path_abs 与引擎不一致:\nPE:\n{got}\n引擎:\n{expected}')
 
 
 @needs_cincc

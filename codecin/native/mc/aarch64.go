@@ -316,7 +316,7 @@ func (a *a8) patch(pos, target int, kind a64FixKind) {
 		panic("aarch64: 分支目标未对齐")
 	}
 	w := a.at(pos)
-	units := uint32(delta/4) // 负数按补码参与与运算
+	units := uint32(delta / 4) // 负数按补码参与与运算
 	if kind == a64FixB {
 		a.setAt(pos, w&^0x03FFFFFF|(units&0x3FFFFFF))
 		return
