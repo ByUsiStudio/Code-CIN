@@ -26,6 +26,11 @@ const (
 	// 取内存信息失败时的整串返回值 (与引擎的兜底值一致)。
 	winMemZeroOff = 0x5B0 // `{"total_kb":0,"free_kb":0}`
 
+	// readline (SYS 131) 的行缓冲状态: 缓冲区指针 / 已读长度 / 当前行起点。
+	winLineBufOff = 0x4B0
+	winLineLenOff = 0x4B8
+	winLinePosOff = 0x4C0
+
 	// winArchNameText 与引擎 runtime.GOARCH 对齐。
 	winArchNameText = "amd64"
 	winMemZeroText  = `{"total_kb":0,"free_kb":0}`

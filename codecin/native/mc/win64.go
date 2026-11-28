@@ -32,6 +32,9 @@ const (
 	winMemFreeVA   = dataAddr + winMemFreeOff
 	winMemCloseVA  = dataAddr + winMemCloseOff
 	winMemZeroVA   = dataAddr + winMemZeroOff
+	winLineBufVA   = dataAddr + winLineBufOff
+	winLineLenVA   = dataAddr + winLineLenOff
+	winLinePosVA   = dataAddr + winLinePosOff
 )
 
 // winImports 是 PE 后端唯一的导入清单 (代码与 IAT 必须一致)。
@@ -44,6 +47,7 @@ var winImports = peImport{DLL: "kernel32.dll", Names: []string{
 	"GetTickCount64",          // SYS 91 TIMEMS
 	"Sleep",                   // SYS 92 SLEEPMS
 	"GetTempPathA",            // SYS 89 TEMPDIR
+	"GetCommandLineA",         // SYS 129/130 命令行参数
 	// 文件 / 目录 (见 win64_fileio.go)
 	"CreateFileA",             // 51/52/53/56/88 打开文件
 	"ReadFile",                // SYS 51 FILEREAD

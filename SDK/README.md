@@ -32,7 +32,7 @@ if not CodeCin.is_available():
     raise SystemExit('原生引擎不可用')
 
 rt = CodeCin()                     # 也可传 mem_size=... 调小内存
-print(rt.version)                  # codecin-native 8.1.2 (Go)
+print(rt.version)                  # codecin-native 8.2.0 (Go)
 
 res = rt.run_source('''
 function main() -> int {

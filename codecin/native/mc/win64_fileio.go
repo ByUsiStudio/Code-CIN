@@ -74,6 +74,12 @@ func (e *Encoder) winSyscall(nr int64) (handled bool, err error) {
 		return true, e.winFileMtime()
 	case 90:
 		return true, e.winChdir()
+	case 129:
+		return true, e.winArgCount()
+	case 130:
+		return true, e.winArgAt()
+	case 131:
+		return true, e.winReadLine()
 	}
 	// SYS 93-96 (宿主信息) 在 win64_hostinfo.go
 	return e.winHostInfoSyscall(nr)

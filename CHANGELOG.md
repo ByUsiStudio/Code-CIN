@@ -5,7 +5,131 @@
 
 ---
 
+## [8.2.0] - 2026-11-28
+
+### 发布说明 (Release 8.2.0)
+
+8.2.0 把机器码路径上「程序与外界打交道」缺的三块补齐，并让这些能力真正可验证。
+
+补的三块都在 `cincc`（机器码后端）里：**命令行参数**（`SYS 129/130`）、
+**标准输入**（`SYS 131`）、**宿主信息**（`SYS 93–96`）。在此之前 `--native`
+编出来的程序拿不到 `argv`、没有 `input_str()`、一碰 `cpu_count()` 就在编译期
+报「暂不支持指令」。补齐后 `gostd.cin` 能在 Windows 的机器码路径编过，内置库
+在 `x86_64-windows` 上从 35/41 升到 **36/41**。
+
+可验证性同步跟上：CI 新增 Windows PE 作业（本机执行 `.exe`），`integration`
+作业开始构建 `cincc`（此前 `--native` 用例在 CI 上全部静默 skip），并新增
+「四目标产物冒烟」用例守住预编译/本地构建的 `cincc` 与源码一致。
+
+同时修掉一批长期红灯：CI 的 lint 作业因为命令里写了不存在的 `cpu.py` 必然
+失败；「Go 侧不允许 CLI」的门禁与 8.x 的 `cincc` 自相矛盾；15 个 Go 文件
+`gofmt` 不干净；10 个用例把「本机没装 Go/git/C 编译器」当成失败；测试会误提交
+主仓库。Python 基线统一到 3.9，覆盖率从 72% 提到 80%。
+
+### 新增 (Added)
+
+- **`x86_64-windows` 的 `SYS 129/130/131`（`arg_count` / `arg` / `input_str`）**:
+  `--native` 编出的程序此前**拿不到命令行参数**，也没有 `input_str()` —— 机器码
+  后端从来没把 `argv` 接进来。现在用 `GetCommandLineA` + 一段最小分词（空格/
+  制表符分隔，双引号成组，不做反斜杠转义），`input_str()` 走
+  `GetStdHandle(STD_INPUT_HANDLE)` + `ReadFile`，并维护行缓冲状态（一次
+  `ReadFile` 往往把整个文件读进来），连续调用才一行一行返回，行尾 `\r\n`/`\n`
+  都会被吃掉，EOF 之后返回空串 —— 与引擎逐字一致。
+  直接受益者 **`gostd.cin`**（`go_os_args_len` / `go_os_args_get`）。
+- **`x86_64-windows` 的 `SYS 93–96`（`cpu_count` / `arch_name` / `mem_info` /
+  `is_android`）**: 这四个此前四个目标全缺。Windows 侧用
+  `GetActiveProcessorCount`（不用只报当前处理器组的 `GetSystemInfo`，64 核以上
+  会截断）/ 静态串 `"amd64"`（与引擎 `runtime.GOARCH` 对齐，不是 `"x86_64"`）/
+  `GlobalMemoryStatusEx` 拼出与引擎同格式的 `{"total_kb":N,"free_kb":M}` / 常量 0。
+- **`x86_64-windows` 的 `SYS 83`（PATHABS）**: 用 `GetFullPathNameA` 一次完成
+  「相对 → 绝对 + 规整」，返回语义对齐引擎 `filepath.Abs`。`io.cin` 因此能在
+  Windows 上编译（Windows 从 34/41 追平到 35/41）。
+- **CI 的 `windows-pe` 作业**: 构建 `cincc` → 四目标产物冒烟 → `go test ./...`
+  → 本机执行 PE 的端到端用例。8.1.2 的 PE 后端此前在 CI 上零覆盖。
+- **CI 的 `integration` 作业现在构建 `cincc` 并断言可用**: 之前它只构建 c-shared
+  原生库，而 `cincc` 是构建产物 —— `--native` / `--emit-object` 这些机器码路径
+  的用例在 CI 上全部静默 skip。
+- **`SDK/` 落地**: `SDK/python/codecin_sdk.py`（`CodeCin` / `RunResult`，可编译
+  执行 CIN 源码、文件或字节码）、可直接运行的示例、Windows / Linux / macOS /
+  Android 四份平台加载说明；C/C++/.NET/Java 绑定与 Android JNI 外壳写明路线，
+  尚未实现。`tests/test_sdk.py` 对封装做真实执行兜底。
+- **新增测试**: `test_packaging_vcs.py`（33 例）、`test_pic_registry_client.py`
+  （18 例）、`test_pic_api.py`（31 例）、`test_cincc_args.py`（6 例）、
+  `test_cincc_binary_freshness.py`（四目标产物冒烟）。
+- **汇编验收样例 `test_asm.asm` 补回**: 它被 `test_aot.py`、`docs/BUILDING.md`
+  与 `.gitignore` 的显式放行规则同时引用，但文件根本不在仓库里。
+
+### 修复 (Fixed)
+
+- **CI lint 作业恒红**: `ruff check codecin cpu.py script tests registry` 里的
+  `cpu.py` 在仓库根不存在（只有 `codecin/cpu.py`），命令直接 `E902`；改为按
+  `[tool.ruff]` 配置 `ruff check .`，并清掉 24 处真实告警。
+- **「Go 侧不允许 CLI」门禁与 `cincc` 冲突**: 门禁要求唯一 `package main` 是
+  c-shared 入口，而 `cmd/cincc/main.go` 也是 `package main`。改为白名单登记两个
+  入口并各自说明理由，另加「cincc 不得注册成用户命令」的断言。
+- **本机 `cincc` 过期会给出误导性错误**: 源码已支持四个目标，残留的旧产物却报
+  `暂不支持目标 aarch64-darwin`（aarch64-linux 卡 `CALL`），`--native` 看起来
+  像后端缺功能。已重建，并由四目标冒烟用例守住。
+- **`gofmt` 检查不过**: 15 个 Go 文件存在对齐/注释漂移（CI 的 gofmt 作业本会红）。
+- **测试把环境缺失当失败**: 缺 Go / git / C 编译器时 12 个失败里 10 个是环境
+  问题。新增 `requires_go` / `requires_git` / `requires_host_cc` /
+  `requires_cc(target)` / `requires_linux_cc` 判据。
+- **测试会误提交主仓库**: `packaging.vcs` 的用例建在仓库内的 `.pytest_tmp` 下，
+  而 `vcs.commit_all` 执行 `git add -A` —— git 向上发现主仓库，把整个仓库暂存并
+  提交（真发生过）。用例改用系统临时目录，并在 `conftest.py` 设
+  `GIT_CEILING_DIRECTORIES`。
+- **`--native` 用例拿 C 编译器当判据**: `test_cincc_*` 走的是机器码路径，却用
+  「本机有没有 C 编译器」决定 skip —— 装了 gcc 但没构建 `cincc` 时假失败、没装
+  gcc 时假跳过。改为 `needs_cincc`；其中 6 条硬编码 `/tmp` 的用例额外标
+  `needs_posix`。
+- **`mkn build --native` 的产物名断言过期**: Windows 上默认出 PE，产物是
+  `app-0.1.0.exe`。
+- **`packaging.vcs.remote_url` 与签名不符**: 声明 `Optional[str]` 却在「没有该
+  远端」时抛异常；现在返回 `None`，只有「不是仓库」才抛。
+- **`pic_registry.source_digest` 对不存在的目录静默算空树摘要**: 不同包会串味，
+  现在直接报 `源码目录不存在`。
+- **满负载假失败**: `test_cbackend.py::test_tcp_server_accept_matches_vm` 只给
+  15 秒绑定端口窗口，整套用例同时跑 clang/go 构建时会超时；放宽到 45 秒。
+- **机器码里字符串必须走 VM 偏移**: `arch_name` 第一版直接返回 `.data` 的绝对
+  地址，`println` 打印空串 —— CIN 侧字符串是「VM 偏移」，打印/strlen 会自己再加
+  一次 `r15`，绝对地址会被当成偏移又加一遍。常量串现在统一先复制到 VM 堆。
+- **`input_str()` 永远返回空串**: `ReadFile` 的第 5 个参数 `lpOverlapped` 落在
+  shadow slot `[rsp+0x20]`，不显式清零就是上一次调用的残留，`ReadFile` 以
+  `ERROR_INVALID_PARAMETER` 失败并读回 0 字节。
+- **`arg(i)` 返回空串或崩掉**: `emitMalloc` 会踩掉 `rcx`（扫描指针），分配完再
+  复制就拿了垃圾源地址。
+- **`build.sh` / `build.bat` 缺失**: 文档与 `tests/test_packaging.py` 都引用，
+  但文件不在仓库里 —— 发布链路实际没有脚本可跑。补回，两者只构建并上传 sdist。
+- **`py.typed` 声明了但不存在**（`pyproject.toml` 的 package-data 里列着）。
+- **源码树垃圾**: 删除工具探针残留 `codecin/lib/.codec_write_probe.txt`、0 字节的
+  `codecin/native/mc/t.txt`、构建产物 `misc/vscode-cin/*.vsix`。
+- **根 `cli.py` 的模块清单已过期**（还写着 v5.9.0 删除的 `jit` / `debugger`）。
+- **`docs/ISA.md` 落后于 `codecin/isa.py`**（已重新生成，112 条指令）。
+
+### 变更 (Changed)
+
+- **`--native` 程序现在能接收命令行参数**（Windows）：`arg_count()` / `arg(i)`
+  不再恒为 0 / 空串。分词是最小实现（空格/制表符 + 双引号成组，不支持 CRT 风格
+  的反斜杠转义）。
+- **Python 基线统一到 3.9**: `requires-python` 原为 `>=3.8`，但 CI 矩阵从未覆盖
+  3.8。声明与矩阵统一，`ruff` 的 `target-version` 同步到 `py39`；PEP 585 的
+  `typing.List -> list` 迁移（700+ 处）单独排期，暂在 lint 里显式忽略。
+- **`docs/` 归属厘清**: `.gitmodules` 与索引长期不一致（`git submodule status`
+  一直为空），已移除该声明并把 `docs/` 整目录写进 `.gitignore`。
+- **`docs/roadmap.md` 重写到当前基线**: 原页停在 7.22.10，把已实现的 GUI/音频/
+  画布仍列为未完成。同时落定「阶段 2/3 删除清单」的决策：`assembler.py` /
+  `disasm.py` / `aot.py` / `cbackend.py` / `nativegen.py` **长期保留**。
+- **覆盖率 72% → 80%**: `pic_api.py` 26% → 82%、`pic_registry.py` 22% → 85%、
+  `pic_login.py` 27% → 66%、`packaging/vcs.py` 21% → 61%。CI 门槛仍为 70%，
+  待 CI 实测后再提到 75%。
+- **已知限制**: `SYS 83` / `93–96` / `129–131` 目前只有 `x86_64-windows` 实现；
+  两个 Linux 目标与 `aarch64-darwin` 仍缺（`--native` 可用库分别为 35/41 与
+  35/41/35/36）。逐功能号矩阵见 `docs/runtime/targets.md`。
+
+---
+
 ## [8.1.2] - 2026-11-15
+
 
 ### 发布说明 (Release 8.1.2)
 

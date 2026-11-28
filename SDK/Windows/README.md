@@ -39,4 +39,4 @@ $env:CODECIN_STATIC = '0'; .\build.ps1   # 强制动态链接
 
 ## 已验证
 
-`SDK/python/example.py` 在 Windows 11 + CPython 3.15 上跑通（`codecin-native 8.1.2 (Go)`）。
+`SDK/python/example.py` 在 Windows 11 + CPython 3.15 上跑通（`codecin-native 8.2.0 (Go)`）。
