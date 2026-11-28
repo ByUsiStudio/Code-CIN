@@ -865,6 +865,7 @@ var winSyscalls = map[int64]bool{
 	58: true, 66: true, 84: true, 85: true, 86: true, 87: true, 88: true,
 	83: true, // PATHABS (GetFullPathNameA)
 	90: true,
+	93: true, 94: true, 95: true, 96: true, // CPUCOUNT/ARCHNAME/MEMINFO/ISANDROID
 	63: true, 89: true, // OSNAME/TEMPDIR
 	91: true, 92: true, // TIMEMS/SLEEPMS
 	137: true, // ALLOCFRAME

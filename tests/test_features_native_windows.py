@@ -207,6 +207,48 @@ def test_pe_float_print_is_decimal_not_truncated(workdir):
 
 @needs_cincc
 @needs_windows
+def test_pe_host_info_syscalls_match_engine(workdir, capsys):
+    """SYS 93-96 (cpu_count / arch_name / mem_info / is_android) 与引擎一致。
+
+    这四个功能号以前在四个目标上都缺, `--native` 一碰就报
+    「暂不支持指令: SYS 93」。Windows 侧现在走
+    GetActiveProcessorCount / 静态串 / GlobalMemoryStatusEx / 常量 0。
+
+    `mem_info` 的可用内存是实时值, 两次运行之间会变, 所以只钉住
+    「总量一致 + 结构正确 + 可用量在 (0, 总量] 区间」。
+    """
+    source = ('function main() -> int {\n'
+              '    println(cpu_count())\n'
+              '    println(arch_name())\n'
+              '    println(mem_info())\n'
+              '    println(is_android())\n'
+              '    return 0\n}\n')
+    proc, out = _build(workdir, source)
+    assert proc.returncode == 0, proc.stderr
+    rc, got = _run(out)
+    assert rc == 0
+
+    from tests.helpers import run_cin_source
+    run_cin_source(source)
+    expected = capsys.readouterr().out
+
+    pe = got.replace('\r\n', '\n').strip().split('\n')
+    ref = expected.replace('\r\n', '\n').strip().split('\n')
+    assert len(pe) == 4 and len(ref) == 4, (pe, ref)
+
+    assert pe[0] == ref[0], f'cpu_count 不一致: PE={pe[0]} 引擎={ref[0]}'
+    assert pe[1] == ref[1] == 'amd64', f'arch_name 不一致: {pe[1]} vs {ref[1]}'
+    assert pe[3] == ref[3] == '0', f'is_android 不一致: {pe[3]} vs {ref[3]}'
+
+    import json
+    pe_mem, ref_mem = json.loads(pe[2]), json.loads(ref[2])
+    assert pe_mem['total_kb'] == ref_mem['total_kb'] > 0, (pe_mem, ref_mem)
+    assert 0 < pe_mem['free_kb'] <= pe_mem['total_kb']
+    assert 0 < ref_mem['free_kb'] <= ref_mem['total_kb']
+
+
+@needs_cincc
+@needs_windows
 def test_pe_platform_syscalls(workdir):
     """OSNAME / TIMEMS / SLEEPMS 走 kernel32 分支而不是 Unix 系统调用。"""
     proc, out = _build(workdir, 'function main() -> int {\n'

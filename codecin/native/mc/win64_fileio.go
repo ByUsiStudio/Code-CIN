@@ -75,7 +75,8 @@ func (e *Encoder) winSyscall(nr int64) (handled bool, err error) {
 	case 90:
 		return true, e.winChdir()
 	}
-	return false, nil
+	// SYS 93-96 (宿主信息) 在 win64_hostinfo.go
+	return e.winHostInfoSyscall(nr)
 }
 
 // winOkResult 把 eax (Win32 的 BOOL, 非零为成功) 转成 R0 = 成功 0 / 失败 -1。
