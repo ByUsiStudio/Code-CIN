@@ -371,7 +371,7 @@ def parse(data: bytes) -> Sdgcc:
             entries[name] = (offset, stored, stored, False)
         order.append((offset, offset + stored))
     order.sort()
-    for (start, end), (next_start, _next_end) in zip(order, order[1:]):
+    for (_start, end), (next_start, _next_end) in zip(order, order[1:]):
         if next_start < end:
             raise SdgccError('段区间重叠')
 

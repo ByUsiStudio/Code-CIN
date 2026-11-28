@@ -7,6 +7,7 @@ import pytest
 
 from codecin import pic
 from codecin.packaging.store import PackageStore
+from tests.helpers import requires_git
 
 
 @pytest.fixture(autouse=True)
@@ -22,6 +23,7 @@ def _init(path, name, version='1.0.0', repo=None):
     assert pic.main(argv) == 0
 
 
+@requires_git
 def test_pic_init_build_publish_and_install(workdir, monkeypatch, capsys):
     home = os.path.join(workdir, 'home')
     monkeypatch.setenv('PIC_HOME', home)

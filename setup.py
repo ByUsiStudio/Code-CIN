@@ -32,12 +32,8 @@ def _releases_url() -> str:
 
 
 def _should_skip() -> bool:
-
-    if os.environ.get("CODECIN_SKIP_NATIVE", "0") == "1":
-        return True
-    if os.environ.get("CODECIN_NO_GO", "0") == "1":
-        return True
-    return False
+    return (os.environ.get("CODECIN_SKIP_NATIVE", "0") == "1"
+            or os.environ.get("CODECIN_NO_GO", "0") == "1")
 
 
 def _go_available() -> bool:
@@ -67,10 +63,10 @@ def build_native_lib() -> None:
         print("[codecin] 环境变量要求跳过原生构建")
         return
 
-    if os.environ.get("CODECIN_FORCE_REBUILD", "1") != "1":
-        if any((PKG / n).exists() for n in LIB_NAMES):
-            print("[codecin] 原生库已存在，跳过重建")
-            return
+    if (os.environ.get("CODECIN_FORCE_REBUILD", "1") != "1"
+            and any((PKG / n).exists() for n in LIB_NAMES)):
+        print("[codecin] 原生库已存在，跳过重建")
+        return
 
     if not _go_available():
         return

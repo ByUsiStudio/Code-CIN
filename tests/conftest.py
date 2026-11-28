@@ -41,6 +41,11 @@ def _choose_tmp_root() -> str:
 TMP_ROOT = _choose_tmp_root()
 # AOT 增量缓存也隔离到本次测试临时目录, 避免污染用户缓存或跨测试串味。
 os.environ.setdefault('CODECIN_AOT_CACHE', os.path.join(TMP_ROOT, 'aot-cache'))
+# 测试会跑 git (pic 发布/安装、packaging.vcs)。临时目录位于**本仓库工作区内**,
+# 不设 ceiling 时 git 会向上发现本仓库, 于是测试里的 `git add -A` / `git commit`
+# 会把整个仓库暂存并提交进去 (真发生过)。ceiling 让 git 走到临时目录就停下,
+# 测试里的 git_init 才会真的初始化一个独立仓库。
+os.environ.setdefault('GIT_CEILING_DIRECTORIES', TMP_ROOT)
 
 
 @pytest.fixture(scope='session', autouse=True)

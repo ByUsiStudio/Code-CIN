@@ -1,8 +1,46 @@
-"""测试辅助: 构造指令级程序 / 汇编程序 / 运行 CPU (v5.9.0 起 native-only)。"""
+"""测试辅助: 构造指令级程序 / 汇编程序 / 运行 CPU (v5.9.0 起 native-only)。
+
+也提供「外部工具是否可用」的共享判据, 让缺工具的环境 skip 而不是 fail
+(缺 Go / git / C 编译器时直接报错, 会让新机器上一次 pytest 就一屏红)。
+"""
 
 import os
+import shutil
+
+import pytest
 
 from codecin import CPU, Config
+
+
+def host_c_compiler():
+    """本机可用于宿主目标的 C 编译器描述; 找不到返回 ``None``。
+
+    对象链接与 AOT 的 C 路径都要调 C 编译器 (Windows 上是 mingw/clang/zig)。
+    """
+    try:
+        from codecin import toolchain
+        from codecin.cbackend import _host_target_name
+        spec = toolchain.get_target(_host_target_name())
+    except Exception:
+        return None
+    try:
+        return toolchain.find_compiler(spec) or toolchain.find_zig()
+    except Exception:
+        return None
+
+
+#: 需要宿主 C 编译器 (对象链接 / AOT C 路径)。
+requires_host_cc = pytest.mark.skipif(
+    host_c_compiler() is None,
+    reason='本机没有可用于宿主目标的 C 编译器 (对象链接/AOT C 路径需要)')
+
+#: 需要 go 命令 (AOT native 构建 / 原生库重建)。
+requires_go = pytest.mark.skipif(
+    shutil.which('go') is None, reason='未安装 Go 工具链')
+
+#: 需要 git 命令 (pic 的发布/安装走 Git 仓库)。
+requires_git = pytest.mark.skipif(
+    shutil.which('git') is None, reason='需要 git 命令')
 
 
 def reg(n: int):

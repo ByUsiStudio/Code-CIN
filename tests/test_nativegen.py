@@ -578,6 +578,7 @@ def test_native_cross_targets_all_devices(workdir):
     for target, machine in expected.items():
         out = nativegen.compile_native(LOOP, os.path.join(workdir, target),
                                        target=target)
-        data = open(out, 'rb').read()
+        with open(out, 'rb') as _f:
+            data = _f.read()
         assert data[:4] == b'\x7fELF', target
         assert struct.unpack_from('<H', data, 18)[0] == machine, target

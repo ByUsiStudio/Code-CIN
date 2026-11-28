@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from codecin import cli  # noqa: E402
+from tests.helpers import requires_host_cc  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASIC_CIN = os.path.join(ROOT, 'basic.cin')
@@ -43,6 +44,7 @@ def test_unknown_option_returns_error_code(capsys):
 def test_max_instructions_is_deprecated_and_hidden(capsys):
     """--max-instructions 已弃用: 帮助里不再出现, 默认不限制指令数。"""
     import contextlib
+
     from codecin.config import Config
 
     with contextlib.suppress(SystemExit):
@@ -113,6 +115,7 @@ def test_build_backend_defaults_to_auto():
     assert ns.build_cache is False
 
 
+@requires_host_cc
 def test_emit_object_and_link_asm_cli(workdir, monkeypatch):
     """--emit-object + --link: 两个 ASM 对象独立编译后链接运行。"""
     import subprocess
@@ -145,6 +148,7 @@ def test_emit_object_and_link_asm_cli(workdir, monkeypatch):
                      '--optimize', '3', '--gc-sections']) == 0
 
 
+@requires_host_cc
 def test_emit_object_and_link_cin_cli(workdir):
     """CIN: extern 库 + main 独立编译对象, 链接后运行。"""
     import subprocess
@@ -169,6 +173,7 @@ def test_emit_object_and_link_cin_cli(workdir):
     assert r.stdout.strip() == '7'
 
 
+@requires_host_cc
 def test_emit_archive_and_link(workdir):
     """--emit-archive: 把对象打包为 .colib, --link 只拉取需要的成员。"""
     import subprocess
@@ -196,6 +201,7 @@ def test_emit_archive_and_link(workdir):
     assert r.returncode == 0, r.stderr
 
 
+@requires_host_cc
 def test_link_cin_sources_directly(workdir):
     """--link 直接接受 .cin 源文件, 即时编译对象并链接。"""
     import subprocess

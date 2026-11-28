@@ -14,6 +14,7 @@ from codecin.object import (
     write_archive,
     write_object,
 )
+from tests.helpers import requires_host_cc
 
 
 def _write(workdir, name, text):
@@ -106,6 +107,7 @@ helper:
     assert struct.unpack_from('<Q', data, at)[0] == linked['labels']['helper']
 
 
+@requires_host_cc
 def test_cin_separate_compile_and_link(workdir):
     """CIN: 无 main 的库对象 + extern 声明的主对象独立编译后链接。"""
     import subprocess
@@ -138,6 +140,7 @@ function main() -> int {
     assert r.stdout.strip() == '7'
 
 
+@requires_host_cc
 def test_cin_library_data_is_relocated(workdir):
     """CIN 库对象的字符串数据段会随对象数据基址重定位。"""
     import subprocess
@@ -168,6 +171,7 @@ function main() -> int {
     assert r.stdout.strip() == 'v=4'
 
 
+@requires_host_cc
 def test_cin_extern_global_link(workdir):
     """extern 全局变量: 定义在库对象, 主对象通过重定位访问。"""
     import subprocess
@@ -207,6 +211,7 @@ function main() -> int {
     assert r.stdout.strip() == '9'
 
 
+@requires_host_cc
 def test_cin_struct_global_data_relocation(workdir):
     """库对象中 struct 全局的指针槽也要随数据基址重定位。"""
     import subprocess

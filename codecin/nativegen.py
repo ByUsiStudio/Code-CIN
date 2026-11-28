@@ -1,6 +1,7 @@
-"""LEGACY: CIN AST -> C 的后端。编译器入口已切到 Go 的 cincc（直接出机器码），
-本模块仅保留给 --build-backend 的 C 路径与历史测试，不再由 CLI/mkn 调用。"""
-"""直接 AST → C 的原生代码生成（不经过 UCPU 指令集）。
+"""LEGACY: CIN AST -> C 的后端（直接 AST → C 的原生代码生成，不经过 UCPU 指令集）。
+
+编译器入口已切到 Go 的 cincc（直接出机器码），本模块仅保留给
+--build-backend 的 C 路径与历史测试，不再由 CLI/mkn 调用。
 
 这是「移除自带指令集」迁移的第 0 阶段：把 CIN 源码解析成 AST 后，直接生成 C
 并交给本机/交叉 C 编译器产出设备本机的机器码，中间不再产生任何 UCPU 操作码、
@@ -20,7 +21,7 @@ BIN/UCBC 字节码或 .sdgcc 容器。
 import os
 import subprocess
 import tempfile
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
 from . import toolchain
 
@@ -183,7 +184,7 @@ def _c_string(text: str) -> str:
         elif 32 <= byte < 127:
             out.append(chr(byte))
         else:
-            out.append('\\%03o' % byte)
+            out.append(f'\\{byte:03o}')
     return '"' + ''.join(out) + '"'
 
 
@@ -585,7 +586,6 @@ class _Generator:
                 f'{", ".join(params) if params else "void"})')
 
     def function(self, fdef: Any) -> None:
-        ret = _typename(fdef.ret_type)
         param_names = {self._sanitize(p[0]) for p in fdef.params}
         self.vars = list(param_names)
         self.arrays = {}
@@ -749,7 +749,7 @@ def compile_native(source: str, out: str, *,
 
     ``filename`` 给出时会编译其 ``import`` 闭包（多文件项目）。
     """
-    from .cbackend import CBackendError, c_target, _host_target_name
+    from .cbackend import _host_target_name
 
     c_source = emit_c(source, filename=filename)
     target_name = target or _host_target_name()

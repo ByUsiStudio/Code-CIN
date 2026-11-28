@@ -178,7 +178,17 @@ def is_clean(path: str) -> bool:
 
 
 def remote_url(path: str, remote: str = 'origin') -> Optional[str]:
-    proc = _run(['remote', 'get-url', remote], cwd=path)
+    """读取远端地址; 仓库存在但**没有该远端**时返回 None。
+
+    目录不是 Git 仓库时仍按错误抛出 —— 「没配 origin」和「这根本不是仓库」
+    是两种不同的状况, 后者不该被静默吞掉。
+    """
+    try:
+        proc = _run(['remote', 'get-url', remote], cwd=path)
+    except VcsError:
+        if is_repo(path):
+            return None
+        raise
     value = proc.stdout.strip()
     return value or None
 

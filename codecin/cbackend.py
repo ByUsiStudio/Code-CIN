@@ -17,10 +17,9 @@ import os
 import struct
 import subprocess
 import tempfile
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from . import toolchain
-from .isa import Constants
 
 __all__ = ['CBackendError', 'compile_instructions', 'emit_c', 'supports',
            'c_target']
@@ -2355,7 +2354,7 @@ def _c_str(text: str) -> str:
         elif 32 <= byte < 127:
             out.append(chr(byte))
         else:
-            out.append('\\%03o' % byte)
+            out.append(f'\\{byte:03o}')
     return '"' + ''.join(out) + '"'
 
 
@@ -2789,9 +2788,9 @@ class _Emitter:
         out: List[str] = [_RUNTIME]
         out.extend(data)
         out.append('int main(void) {')
-        out.append('\tif (!rt_init(UINT64_C({}), UINT64_C({}), '
-                   'UINT64_C({}))) {{'.format(
-                       self.mem_size, _u64(self.sp), _u64(self.heap_base)))
+        out.append(f'\tif (!rt_init(UINT64_C({self.mem_size}), '
+                   f'UINT64_C({_u64(self.sp)}), '
+                   f'UINT64_C({_u64(self.heap_base)}))) {{')
         out.append('\t\tfprintf(stderr, "runtime error: cannot allocate '
                    f'{self.mem_size} bytes\\n");')
         out.append('\t\treturn 1;')
@@ -2801,7 +2800,7 @@ class _Emitter:
             if blob:
                 out.append(f'\tmemcpy(MEM + UINT64_C(0x{addr:x}), '
                            f'seg_{addr:x}, sizeof(seg_{addr:x}));')
-        out.append('\tgoto L{};'.format(self.entry_pc))
+        out.append(f'\tgoto L{self.entry_pc};')
         out.extend(body)
         out.append('Ldispatch:;')
         out.append('\tswitch (pc) {')

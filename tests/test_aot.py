@@ -491,6 +491,7 @@ def test_build_warns_when_cleanup_fails(fake_native, monkeypatch, workdir):
     assert _temp_entries(fake_native), 'rmtree 失败后目录本应仍在'
 
 
+@needs_go
 def test_build_debug_keeps_more_symbol_data(workdir):
     """--build-debug 不传 -s -w, 产物保留符号/DWARF 且仍可运行。"""
     src = os.path.join(workdir, 'debug_prog.cin')

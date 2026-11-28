@@ -414,7 +414,7 @@ def test_tcp_server_accept_matches_vm(workdir):
     # 为 AOT 阶段重新取空闲端口; 端口偶发被占用时换端口重试
     aot_program = program
     last_error = None
-    for attempt in range(5):
+    for _attempt in range(5):
         probe = socket.socket()
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
@@ -427,8 +427,9 @@ def test_tcp_server_accept_matches_vm(workdir):
                                   backend='c', use_cache=False)
         try:
             aot_code, aot_out, aot_reply, aot_err = exercise(
-                lambda: subprocess.Popen([built], stdout=subprocess.PIPE,
-                                         stderr=subprocess.PIPE))
+                lambda built=built: subprocess.Popen(
+                    [built], stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE))
             break
         except AssertionError as exc:      # 换端口再来一次
             last_error = exc
@@ -543,7 +544,8 @@ def test_sha256_matches_vm(workdir, capsys, monkeypatch):
 
 def _png_size(path):
     import struct
-    data = open(path, 'rb').read()
+    with open(path, 'rb') as _f:
+        data = _f.read()
     assert data[:8] == b'\x89PNG\r\n\x1a\n'
     return struct.unpack('>II', data[16:24])
 
@@ -553,7 +555,8 @@ def _decode_png(path):
     import struct
     import zlib
 
-    data = open(path, 'rb').read()
+    with open(path, 'rb') as _f:
+        data = _f.read()
     assert data[:8] == b'\x89PNG\r\n\x1a\n'
     pos, idat, width, height = 8, b'', 0, 0
     while pos < len(data):
@@ -897,7 +900,8 @@ def test_cross_compile_elf_targets(workdir):
             cpu.instructions, cpu.labels, cpu.memory.snapshot_segments(),
             cpu.entry_pc, len(cpu.memory), cpu.sp, cpu.heap_base, out,
             target=target)
-        data = open(built, 'rb').read()
+        with open(built, 'rb') as _f:
+            data = _f.read()
         assert data[:4] == b'\x7fELF', target
         assert struct.unpack_from('<H', data, 18)[0] == machine, target
 
