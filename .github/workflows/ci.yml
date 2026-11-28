@@ -90,6 +90,45 @@ jobs:
         env:
           CODECIN_AOT_TESTS: "1"
 
+  windows-pe:
+    name: Windows (PE32+ 机器码后端)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # 本仓库无子模块 (文档站已迁至独立仓库 Code-CIN-Docs): 不要加 submodules: recursive。
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: codecin/native/go.mod
+          cache: true
+          cache-dependency-path: codecin/native/go.mod
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      # 顺序很重要: 先验证**提交进仓库的** cincc.exe 与源码同步 (它落后于源码时
+      # --native 会出现「源码支持、二进制报暂不支持」的假故障), 再从源码重建。
+      - name: 预编译 cincc 与源码一致性 (用仓库里的二进制)
+        run: python -m pytest -q tests/test_cincc_binary_freshness.py
+      - name: 从源码重建 cincc
+        working-directory: codecin/native
+        run: go build -trimpath -o cincc.exe ./cmd/cincc
+      - name: Go 单测 (x86-64 编码器 / PE 写出器 / 四个目标容器)
+        working-directory: codecin/native
+        run: go test ./...
+      # 只跑不依赖 c-shared 原生库的用例: Windows runner 没有 gcc, cgo 构建不出
+      # codecin_native.dll, 那部分由 ubuntu integration 作业覆盖。
+      - name: PE 后端端到端 (本机直接执行 .exe)
+        run: >-
+          python -m pytest -q
+          tests/test_features_native_windows.py
+          tests/test_features_native_import.py
+          tests/test_no_go_cli.py
+          tests/test_isa_single_source.py
+
   registry:
     name: pic registry (Python)
     runs-on: ubuntu-latest
@@ -182,7 +221,9 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install ruff
-      - run: ruff check codecin cpu.py script tests registry
+      # 用仓库根的 [tool.ruff] 配置检查全仓 (含根 cli.py / setup.py / registry):
+      # 显式列目录容易漏文件, 历史上就漏过根 cli.py 还写成了不存在的 cpu.py。
+      - run: ruff check .
 
   native:
     name: Go native (build check)
@@ -217,16 +258,23 @@ jobs:
       - name: go test (含竞态检测)
         run: go test ./... -race -count=1
         working-directory: codecin/native
-      - name: 断言 Go 侧没有 CLI 入口
+      - name: 断言 Go 侧只有库入口与内部 cincc, 没有用户可见 CLI
         run: |
-          # 唯一的 package main 必须是与 Python 共享的 c-shared 库入口 main.go;
-          # 任何额外的 main 包都意味着 Go 侧又长出了 CLI。
-          extra=$(grep -rl '^package main' --include='*.go' . | grep -v '^\./main\.go$' || true)
+          # 允许的两个 package main:
+          #   ./main.go            c-shared 库入口
+          #   ./cmd/cincc/main.go  内部机器码编译器 (由 Python CLI 子进程调用)
+          # 任何其它 main 包都意味着 Go 侧又长出了用户 CLI。
+          extra=$(grep -rl '^package main' --include='*.go' . \
+            | grep -vE '^\./(main\.go|cmd/cincc/main\.go)$' || true)
           if [ -n "$extra" ]; then
-            echo "Go 侧不允许存在 CLI 入口 (package main), 除 ./main.go 外发现:" >&2
+            echo "Go 侧出现未登记的 CLI 入口 (package main):" >&2
             echo "$extra" >&2
             exit 1
           fi
+          for required in ./main.go ./cmd/cincc/main.go; do
+            grep -q '^package main' "$required" || {
+              echo "$required 不再是 package main (构建入口变了?)" >&2; exit 1; }
+          done
           grep -q '#include <stdlib.h>' main.go || {
             echo "./main.go 不再是 c-shared 库入口?" >&2; exit 1; }
         working-directory: codecin/native
