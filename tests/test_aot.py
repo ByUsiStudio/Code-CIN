@@ -18,6 +18,7 @@ import pytest
 
 from codecin import aot
 from codecin.errors import CompilerError
+from tests.helpers import requires_host_cc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NATIVE_DIR = os.path.join(ROOT, 'codecin', 'native')
@@ -102,6 +103,7 @@ def test_stub_template_is_shared_with_go():
 # ---------------- 实际构建 ----------------
 
 @needs_go
+@requires_host_cc
 def test_build_host_executable(workdir):
     """产物脱离 Python 独立运行, 输出与解释器一致。"""
     src = _write(workdir, 'prog.cin', PROGRAM)
@@ -132,6 +134,7 @@ def _go_cli():
     return None
 
 @needs_go
+@requires_host_cc
 def test_build_respects_error_exit_code(workdir):
     """运行期错误必须以非 0 退出码报告 (独立可执行文件的语义)。"""
     src = _write(workdir, 'boom.cin', '''
@@ -182,6 +185,7 @@ def test_native_cross_compile_arm64_and_x86_64(workdir):
 
 
 @needs_go
+@requires_host_cc
 def test_cross_compile_linux_amd64_is_static(workdir):
     """关键声明: Linux 产物静态链接 (无 PT_INTERP, 不依赖 glibc)。
 
@@ -197,6 +201,7 @@ def test_cross_compile_linux_amd64_is_static(workdir):
     assert _elf_is_static(built)
 
 @needs_go
+@requires_host_cc
 def test_build_asm_native(workdir):
     """AOT 支持 ASM 输入 (native 后端), 并能直接运行。"""
     src = os.path.join(ROOT, 'test_asm.asm')
@@ -251,6 +256,7 @@ def test_build_cache_key_tracks_source_and_options(workdir):
 
 
 @needs_go
+@requires_host_cc
 def test_build_cache_hit_skips_go_build(workdir, monkeypatch):
     cache = os.path.join(workdir, 'cache')
     monkeypatch.setenv('CODECIN_AOT_CACHE', cache)

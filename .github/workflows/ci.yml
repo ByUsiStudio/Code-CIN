@@ -109,13 +109,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
-      # 顺序很重要: 先验证**提交进仓库的** cincc.exe 与源码同步 (它落后于源码时
-      # --native 会出现「源码支持、二进制报暂不支持」的假故障), 再从源码重建。
-      - name: 预编译 cincc 与源码一致性 (用仓库里的二进制)
-        run: python -m pytest -q tests/test_cincc_binary_freshness.py
-      - name: 从源码重建 cincc
+      # cincc 是本地构建产物 (不入库): 先构建, 再用同一个二进制验证它确实支持
+      # 源码声明的四个目标 —— 落后于源码时 --native 会报「暂不支持目标」这种
+      # 与后端无关的假故障。
+      - name: 从源码构建 cincc
         working-directory: codecin/native
         run: go build -trimpath -o cincc.exe ./cmd/cincc
+      - name: 四目标产物冒烟 (同一个 cincc)
+        run: python -m pytest -q tests/test_cincc_binary_freshness.py
       - name: Go 单测 (x86-64 编码器 / PE 写出器 / 四个目标容器)
         working-directory: codecin/native
         run: go test ./...
