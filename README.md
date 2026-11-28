@@ -76,8 +76,9 @@ import "hello::1.0.0:*"        // 指定版本的全部公开模块
 
 **官方文档站**位于独立仓库
 [Code-CIN-Docs](https://github.com/ByUsiStudio/Code-CIN-Docs) (VitePress +
-vitepress-plugin-tabs); 线上站点即由该仓库构建。本仓库不再内嵌 `docs/`
-(子模块已移除), 需要本地预览时请**单独克隆该仓库**:
+vitepress-plugin-tabs); 线上站点即由该仓库构建。本仓库**不含** `docs/`:
+`.gitmodules` 已移除 (它与索引长期不一致, `git submodule status` 一直是空的),
+`docs/` 也已整体写进 `.gitignore`。需要本地预览时请**单独克隆该仓库**:
 
 ```bash
 git clone https://github.com/ByUsiStudio/Code-CIN-Docs.git
@@ -86,6 +87,9 @@ npm install
 npm run docs:dev                           # 本地预览 (http://localhost:5173)
 npm run docs:build                         # 构建静态站点到 .vitepress/dist
 ```
+
+> 想把文档仓放在手边对照查阅, 克隆到本仓库的 `docs/` 也可以 —— 那份检出
+> **不属于本仓库**, 不会出现在 `git status` 里, 也不会被打进 sdist。
 
 站点内容划分: `guide/` (安装/快速开始/命令行/执行路径/架构/示例/FAQ)、`language/` (CIN 语言)、
 `asm/` (汇编与 ISA)、`stdlib/` (内置标准库参考)、`runtime/` (原生/格式/AOT)、
