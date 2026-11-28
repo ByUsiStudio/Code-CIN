@@ -12,15 +12,15 @@ import pytest
 from codecin import CPU, Config
 
 
-def host_c_compiler():
-    """本机可用于宿主目标的 C 编译器描述; 找不到返回 ``None``。
+def cc_for_target(target_name: str):
+    """某个 AOT 目标可用的 C 编译器描述; 找不到返回 ``None``。
 
-    对象链接与 AOT 的 C 路径都要调 C 编译器 (Windows 上是 mingw/clang/zig)。
+    对象链接与 AOT 的 C 路径都要调 C 编译器 (Windows 上是 mingw/clang/zig,
+    Linux 上是本机 gcc/clang 或交叉驱动)。
     """
     try:
         from codecin import toolchain
-        from codecin.cbackend import _host_target_name
-        spec = toolchain.get_target(_host_target_name())
+        spec = toolchain.get_target(target_name)
     except Exception:
         return None
     try:
@@ -29,10 +29,34 @@ def host_c_compiler():
         return None
 
 
-#: 需要宿主 C 编译器 (对象链接 / AOT C 路径)。
+def _host_target_name() -> str:
+    from codecin.cbackend import _host_target_name as host_name
+    try:
+        return host_name()
+    except Exception:
+        return ''
+
+
+def host_c_compiler():
+    """本机（宿主目标）可用的 C 编译器描述; 找不到返回 ``None``。"""
+    name = _host_target_name()
+    return cc_for_target(name) if name else None
+
+
+def requires_cc(target_name: str):
+    """生成「该目标需要 C 编译器」的 skipif 标记。"""
+    return pytest.mark.skipif(
+        cc_for_target(target_name) is None,
+        reason=f'{target_name} 目标没有可用的 C 编译器')
+
+
+#: 需要宿主目标的 C 编译器 (对象链接 / AOT 的 C 路径)。
 requires_host_cc = pytest.mark.skipif(
     host_c_compiler() is None,
     reason='本机没有可用于宿主目标的 C 编译器 (对象链接/AOT C 路径需要)')
+
+#: 需要 x86_64-linux 目标的 C 编译器 (交叉编译用例; Windows 上通常没有)。
+requires_linux_cc = requires_cc('x86_64-linux')
 
 #: 需要 go 命令 (AOT native 构建 / 原生库重建)。
 requires_go = pytest.mark.skipif(

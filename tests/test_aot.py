@@ -18,7 +18,7 @@ import pytest
 
 from codecin import aot
 from codecin.errors import CompilerError
-from tests.helpers import requires_host_cc
+from tests.helpers import requires_host_cc, requires_linux_cc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NATIVE_DIR = os.path.join(ROOT, 'codecin', 'native')
@@ -185,7 +185,7 @@ def test_native_cross_compile_arm64_and_x86_64(workdir):
 
 
 @needs_go
-@requires_host_cc
+@requires_linux_cc
 def test_cross_compile_linux_amd64_is_static(workdir):
     """关键声明: Linux 产物静态链接 (无 PT_INTERP, 不依赖 glibc)。
 
