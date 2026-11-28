@@ -83,3 +83,13 @@ aotout/
 !/.github/*
 *.exe
 /codecin/native/cincc
+# ====================== 文档站 (独立仓库, 不并入本仓库) ======================
+# 文档站是独立仓库 Code-CIN-Docs。本地把它克隆到 docs/ 便于对照查阅时,
+# 这份检出**不属于本仓库**: 以前是子模块, 但 .gitmodules 与索引长期不一致
+# (git submodule status 为空), 已移除该声明并整目录忽略。
+/docs/
+
+# ====================== 覆盖率 ======================
+/.coverage
+/.coverage.*
+/htmlcov/
