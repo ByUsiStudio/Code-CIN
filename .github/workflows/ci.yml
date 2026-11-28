@@ -79,10 +79,18 @@ jobs:
       - name: Build native shared library
         working-directory: codecin/native
         run: go build -buildmode=c-shared -o ../libcodecin_native.so .
-      - name: 断言原生库确实可加载 (否则 native 用例会静默 skip)
+      # cincc 不入库 (构建产物), 不构建它的话 `--native` / `test_cincc_*` 这些
+      # 机器码路径的用例会在 CI 上**静默 skip** —— 而机器码后端正是这个项目的
+      # 核心差异化能力, 不能只在开发者本机被验证。
+      - name: Build cincc (机器码编译器, --native 需要)
+        working-directory: codecin/native
+        run: go build -trimpath -o cincc ./cmd/cincc
+      - name: 断言原生库与 cincc 都就绪 (否则相关用例会静默 skip)
         run: |
           python -c "from codecin import native; assert native.get_engine() is not None, \
           'native library failed to load'"
+          python -c "from codecin.cli import _find_cincc; \
+          c = _find_cincc(); assert c, 'cincc 未构建, --native 用例会全部 skip'; print('cincc:', c)"
       - name: Run tests (原生库已就绪, 带覆盖率门槛)
         run: |
           python -m pytest -rs \
