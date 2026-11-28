@@ -27,6 +27,24 @@ def _compiler():
     return toolchain.find_compiler(spec) or toolchain.find_zig()
 
 
+def _cincc_available() -> bool:
+    from codecin.cli import _find_cincc
+    return _find_cincc() is not None
+
+
+#: `test_cincc_*` / `test_cli_native*` 走的是 --native (cincc 直出机器码),
+#: 与 C 工具链无关 —— 以前拿 `_compiler()` 当代理, 在「装了 gcc 但没构建 cincc」
+#: 的机器上会假失败 (CI 的 test 作业就属于这种)。
+needs_cincc = pytest.mark.skipif(
+    not _cincc_available(), reason='cincc 未构建 (--native 需要)')
+
+#: 这些用例的源码硬编码 `/tmp` 且断言 POSIX 语义 (os_name() == "linux"),
+#: 只能在 POSIX 上跑; Windows 的 PE 文件/目录能力由
+#: tests/test_features_native_windows.py 专门覆盖。
+needs_posix = pytest.mark.skipif(
+    os.name != 'posix', reason='用例硬编码 /tmp 与 POSIX 语义')
+
+
 SIMPLE = ('function main() -> int {\n'
           '    int a = 7\n'
           '    int b = 3\n'
@@ -224,7 +242,8 @@ DIRS = ('function main() -> int {\n'
         '}\n')
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
+@needs_posix
 def test_cincc_dir_ops(workdir, capfd):
     src = os.path.join(workdir, 'dirs.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -233,7 +252,8 @@ def test_cincc_dir_ops(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == '1\n1\ntrue\n0\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
+@needs_posix
 def test_cincc_file_append(workdir, capfd):
     src = os.path.join(workdir, 'append.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -242,7 +262,8 @@ def test_cincc_file_append(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == 'abc\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
+@needs_posix
 def test_cincc_os_info(workdir, capfd):
     src = os.path.join(workdir, 'os.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -251,7 +272,8 @@ def test_cincc_os_info(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == 'linux\n/tmp\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
+@needs_posix
 def test_cincc_time_and_dir_syscalls(workdir, capfd):
     src = os.path.join(workdir, 'sys.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -260,7 +282,8 @@ def test_cincc_time_and_dir_syscalls(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == 'true\ntrue\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
+@needs_posix
 def test_cincc_file_metadata(workdir, capfd):
     src = os.path.join(workdir, 'fs.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -269,7 +292,8 @@ def test_cincc_file_metadata(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == '1\n3\n0\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
+@needs_posix
 def test_cincc_file_io(workdir, capfd):
     src = os.path.join(workdir, 'fio.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -278,7 +302,7 @@ def test_cincc_file_io(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == 'hello\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_trim_family(workdir, capfd):
     src = os.path.join(workdir, 'trim.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -287,7 +311,7 @@ def test_cincc_trim_family(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == '[x]\n[y  ]\n[  z]\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_time_and_rand(workdir, capfd):
     src = os.path.join(workdir, 'rnd.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -299,7 +323,7 @@ def test_cincc_time_and_rand(workdir, capfd):
     assert lines[2] == 'true'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_indexof(workdir, capfd):
     src = os.path.join(workdir, 'idx.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -308,7 +332,7 @@ def test_cincc_indexof(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == '6\n-1\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_atoi_and_bool(workdir, capfd):
     src = os.path.join(workdir, 'conv.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -317,7 +341,7 @@ def test_cincc_atoi_and_bool(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == '124\n-45\ntrue\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_case_conversion(workdir, capfd):
     src = os.path.join(workdir, 'case.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -326,7 +350,7 @@ def test_cincc_case_conversion(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == 'AB CD\nxy z\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cli_native_runs_via_cincc(workdir, capfd):
     src = os.path.join(workdir, 'simple.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -335,7 +359,7 @@ def test_cli_native_runs_via_cincc(workdir, capfd):
     assert capfd.readouterr().out.replace('\r\n', '\n') == '22\n'
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cli_native_out_builds_only(workdir):
     src = os.path.join(workdir, 'simple.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -345,7 +369,7 @@ def test_cli_native_out_builds_only(workdir):
     assert os.path.isfile(out)
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_mkn_build_native_via_cincc(workdir, monkeypatch):
     import shutil
     import subprocess
@@ -361,7 +385,9 @@ def test_mkn_build_native_via_cincc(workdir, monkeypatch):
                 '    return 0\n}\n')
     monkeypatch.chdir(root)
     assert mkn.main(['build', '--native']) == 0
-    built = os.path.join(root, 'target', 'app-0.1.0')
+    # 8.1.2 起 Windows 上 --native 默认出 PE, 产物名带 .exe
+    built = os.path.join(root, 'target',
+                         'app-0.1.0' + ('.exe' if os.name == 'nt' else ''))
     assert os.path.isfile(built)
     if os.name == 'nt':
         wsl = shutil.which('wsl')
@@ -383,7 +409,7 @@ FUNCS = ('function add(int x, int y) -> int { return x + y }\n'
          '}\n')
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_functions_and_loops(workdir, capfd):
     src = os.path.join(workdir, 'funcs.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -405,7 +431,7 @@ MIXED = ('struct P { int x int y }\n'
          '}\n')
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_string_concat_and_struct(workdir, capfd):
     src = os.path.join(workdir, 'mixed.cin')
     with open(src, 'w', encoding='utf-8') as f:
@@ -421,7 +447,7 @@ STRS = ('function main() -> int {\n'
         '}\n')
 
 
-@pytest.mark.skipif(_compiler() is None, reason='本机没有可用的 C 编译器')
+@needs_cincc
 def test_cincc_substr_and_strcmp(workdir, capfd):
     src = os.path.join(workdir, 'strs.cin')
     with open(src, 'w', encoding='utf-8') as f:

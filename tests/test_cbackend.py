@@ -381,7 +381,10 @@ def test_tcp_server_accept_matches_vm(workdir):
     def exercise(process_factory):
         proc = process_factory()
         try:
-            deadline = time.time() + 15
+            # 45s: 整套用例跑的时候机器同时在跑 clang/go 构建, Python 侧
+            # 「启动 + 编译 + 绑定端口」在满负载下可能超过 15s, 曾经的 15s
+            # 会让这条用例在负载高时假失败 (单独跑必过)。
+            deadline = time.time() + 45
             while time.time() < deadline:
                 try:
                     conn = socket.create_connection(('127.0.0.1', port),

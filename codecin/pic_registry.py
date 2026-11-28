@@ -66,6 +66,11 @@ def iter_package_files(root: str) -> Iterable[Tuple[str, str]]:
 
 def source_digest(root: str) -> str:
     """源码树摘要: 路径 + 长度 + 内容 (换行归一) 的 SHA-256。"""
+    root = os.path.abspath(root)
+    # os.walk 对不存在的目录是「安静地什么也不给」, 那样会算出空树的摘要并
+    # 让不同包互相串味; 源目录不存在属于调用方的错误, 直接报出来。
+    if not os.path.isdir(root):
+        raise RegistryError(f'源码目录不存在: {root}')
     h = hashlib.sha256()
     for rel, path in iter_package_files(root):
         if rel in ('pic.toml', '.pic-meta.json', '.mkn-meta.json'):
